@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Model — include model.pkl if small (ours is ~1.4MB, well under threshold)
+# model.pkl  <-- intentionally NOT ignored so repo is runnable without retraining
+
+# SQLite DB (runtime data, not source)
+backend/analyses.db
+*.db
+
+# Node
+node_modules/
+frontend/build/
+
+# Env / secrets
+.env.local
+.env.*.local
+
+# Test artifacts
+test_image.jpg
+texture_test.jpg
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
