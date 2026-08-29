@@ -1,0 +1,64 @@
+============================================================
+IMAGE QUALITY CLASSIFIER — EVALUATION REPORT
+============================================================
+
+Training samples: 360  |  Test samples: 90
+Split: 80/20 stratified  |  Random seed: 42
+
+Classification Report (on held-out test set):
+              precision    recall  f1-score   support
+
+  ACCEPTABLE       0.96      0.87      0.91        30
+    DEGRADED       0.85      0.93      0.89        30
+   DEFECTIVE       0.90      0.90      0.90        30
+
+    accuracy                           0.90        90
+   macro avg       0.90      0.90      0.90        90
+weighted avg       0.90      0.90      0.90        90
+
+Confusion Matrix (rows=true, cols=pred):
+[[26  2  2]
+ [ 1 28  1]
+ [ 0  3 27]]
+Classes: ['ACCEPTABLE', 'DEGRADED', 'DEFECTIVE']
+
+ROC-AUC (macro OvR): 0.9883
+
+Feature Importances (RandomForest):
+  mean_brightness           0.2293
+  laplacian_variance        0.1660
+  noise_energy              0.1495
+  saturation                0.1341
+  entropy                   0.1160
+  contrast                  0.1158
+  bright_ratio              0.0496
+  dark_ratio                0.0323
+  corrupted                 0.0074
+
+============================================================
+LIMITATIONS & FAILURE CASES
+============================================================
+
+1. Synthetic training data: The model is trained on programmatically generated
+   images (gradients, solid colors, shapes). Real-world photographs may have
+   different feature distributions, potentially reducing accuracy on natural images.
+
+2. Solid-color images: Images with a single flat color have near-zero Laplacian
+   variance (indistinguishable from a blurred image). The model may flag them
+   as blurry even if they are technically sharp.
+
+3. White/bright backgrounds: Images with large white areas (documents, diagrams)
+   can trigger the overexposure detector even when the image is correctly exposed.
+
+4. Low-entropy images: Very simple images (e.g. blank canvases) may be flagged
+   as corrupt due to low Shannon entropy, even if the file is intact.
+
+5. JPEG compression artifacts: Heavy JPEG compression can elevate noise_energy
+   readings, causing mild false-positive noise detections.
+
+6. No spatial localization: The model reports image-level labels only. It cannot
+   identify which region of the image contains the defect (no saliency map).
+
+7. Class imbalance at inference: Real-world usage likely has far more ACCEPTABLE
+   images than DEFECTIVE. The model was trained on balanced classes, so
+   precision on rare DEFECTIVE cases may degrade in production.

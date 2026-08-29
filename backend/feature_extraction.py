@@ -1,6 +1,7 @@
 """
 Feature extraction for image quality & defect detection.
 Extracts engineered features from images using OpenCV + numpy.
+Features: sharpness, brightness/exposure, contrast, noise, saturation, entropy, corruption.
 No external APIs required.
 """
 
@@ -11,7 +12,7 @@ from typing import Dict, Any
 
 
 def compute_laplacian_variance(gray: np.ndarray) -> float:
-    """Blur detection: higher = sharper."""
+    """Blur/sharpness detection: higher = sharper."""
     return float(cv2.Laplacian(gray, cv2.CV_64F).var())
 
 
@@ -29,8 +30,24 @@ def compute_brightness_stats(hsv: np.ndarray) -> Dict[str, float]:
     }
 
 
+def compute_contrast(gray: np.ndarray) -> float:
+    """
+    RMS contrast: standard deviation of pixel intensities.
+    Low contrast = washed-out or overly uniform image.
+    """
+    return float(np.std(gray.astype(np.float32)))
+
+
+def compute_saturation(hsv: np.ndarray) -> float:
+    """
+    Mean saturation from HSV S-channel.
+    Low saturation = desaturated/faded image (potential degradation).
+    """
+    return float(np.mean(hsv[:, :, 1]))
+
+
 def compute_noise_energy(gray: np.ndarray) -> float:
-    """Noise detection: high-frequency energy via Laplacian minus blur response."""
+    """Noise detection: high-frequency energy via difference with blurred version."""
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
     diff = gray.astype(np.float32) - blurred.astype(np.float32)
     return float(np.mean(diff ** 2))
@@ -58,6 +75,8 @@ def extract_features(image_bytes: bytes) -> Dict[str, Any]:
             "dark_ratio": 0.0,
             "bright_ratio": 0.0,
             "mean_brightness": 0.0,
+            "contrast": 0.0,
+            "saturation": 0.0,
             "noise_energy": 0.0,
             "entropy": 0.0,
         }
@@ -75,6 +94,8 @@ def extract_features(image_bytes: bytes) -> Dict[str, Any]:
         "dark_ratio": brightness["dark_ratio"],
         "bright_ratio": brightness["bright_ratio"],
         "mean_brightness": brightness["mean_brightness"],
+        "contrast": compute_contrast(gray),
+        "saturation": compute_saturation(hsv),
         "noise_energy": compute_noise_energy(gray),
         "entropy": entropy_val,
     }
@@ -87,6 +108,8 @@ def features_to_vector(features: Dict[str, Any]) -> np.ndarray:
         float(features["dark_ratio"]),
         float(features["bright_ratio"]),
         float(features["mean_brightness"]),
+        float(features["contrast"]),
+        float(features["saturation"]),
         float(features["noise_energy"]),
         float(features["entropy"]),
         float(features["corrupted"]),
@@ -98,6 +121,8 @@ FEATURE_NAMES = [
     "dark_ratio",
     "bright_ratio",
     "mean_brightness",
+    "contrast",
+    "saturation",
     "noise_energy",
     "entropy",
     "corrupted",

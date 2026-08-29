@@ -200,12 +200,81 @@ def train():
     clf.fit(X_train, y_train)
 
     y_pred = clf.predict(X_test)
+    y_proba = clf.predict_proba(X_test)
+
+    report = classification_report(y_test, y_pred, target_names=LABEL_NAMES)
     print("\nClassification Report:")
-    print(classification_report(y_test, y_pred, target_names=LABEL_NAMES))
+    print(report)
+
+    # ── Feature importances ──
+    from feature_extraction import FEATURE_NAMES
+    importances = clf.feature_importances_
+    fi_lines = ["Feature Importances (RandomForest):"]
+    for name, imp in sorted(zip(FEATURE_NAMES, importances), key=lambda x: -x[1]):
+        fi_lines.append(f"  {name:<25} {imp:.4f}")
+    fi_str = "\n".join(fi_lines)
+    print("\n" + fi_str)
+
+    # ── Per-class accuracy ──
+    from sklearn.metrics import confusion_matrix, roc_auc_score
+    cm = confusion_matrix(y_test, y_pred)
+    cm_str = f"Confusion Matrix (rows=true, cols=pred):\n{cm}\nClasses: {LABEL_NAMES}"
+
+    try:
+        roc_auc = roc_auc_score(
+            y_test, y_proba, multi_class="ovr", average="macro"
+        )
+        roc_str = f"ROC-AUC (macro OvR): {roc_auc:.4f}"
+    except Exception:
+        roc_str = "ROC-AUC: N/A"
+
+    # ── Save evaluation report ──
+    eval_path = os.path.join(os.path.dirname(__file__), "evaluation_report.txt")
+    with open(eval_path, "w") as f:
+        f.write("=" * 60 + "\n")
+        f.write("IMAGE QUALITY CLASSIFIER — EVALUATION REPORT\n")
+        f.write("=" * 60 + "\n\n")
+        f.write(f"Training samples: {len(X_train)}  |  Test samples: {len(X_test)}\n")
+        f.write(f"Split: 80/20 stratified  |  Random seed: 42\n\n")
+        f.write("Classification Report (on held-out test set):\n")
+        f.write(report + "\n")
+        f.write(cm_str + "\n\n")
+        f.write(roc_str + "\n\n")
+        f.write(fi_str + "\n\n")
+        f.write("=" * 60 + "\n")
+        f.write("LIMITATIONS & FAILURE CASES\n")
+        f.write("=" * 60 + "\n")
+        f.write("""
+1. Synthetic training data: The model is trained on programmatically generated
+   images (gradients, solid colors, shapes). Real-world photographs may have
+   different feature distributions, potentially reducing accuracy on natural images.
+
+2. Solid-color images: Images with a single flat color have near-zero Laplacian
+   variance (indistinguishable from a blurred image). The model may flag them
+   as blurry even if they are technically sharp.
+
+3. White/bright backgrounds: Images with large white areas (documents, diagrams)
+   can trigger the overexposure detector even when the image is correctly exposed.
+
+4. Low-entropy images: Very simple images (e.g. blank canvases) may be flagged
+   as corrupt due to low Shannon entropy, even if the file is intact.
+
+5. JPEG compression artifacts: Heavy JPEG compression can elevate noise_energy
+   readings, causing mild false-positive noise detections.
+
+6. No spatial localization: The model reports image-level labels only. It cannot
+   identify which region of the image contains the defect (no saliency map).
+
+7. Class imbalance at inference: Real-world usage likely has far more ACCEPTABLE
+   images than DEFECTIVE. The model was trained on balanced classes, so
+   precision on rare DEFECTIVE cases may degrade in production.
+""")
+
+    print(f"\nEvaluation report saved to {eval_path}")
 
     model_path = os.path.join(os.path.dirname(__file__), "model.pkl")
     joblib.dump(clf, model_path)
-    print(f"\nModel saved to {model_path}")
+    print(f"Model saved to {model_path}")
     return clf
 
 

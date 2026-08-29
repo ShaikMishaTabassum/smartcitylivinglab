@@ -130,6 +130,28 @@ def run_inference(image_bytes: bytes) -> Dict[str, Any]:
             "confidence": 1.0,
         })
 
+    # Low contrast (washed-out image)
+    contrast = features.get("contrast", 999.0)
+    if contrast < 20.0:
+        conf = float(np.clip((20.0 - contrast) / 20.0, 0.0, 1.0))
+        if conf > 0.2:
+            issues.append({
+                "type": "low_contrast",
+                "severity": _severity_label(conf),
+                "confidence": round(conf, 3),
+            })
+
+    # Low saturation (desaturated/faded)
+    saturation = features.get("saturation", 999.0)
+    if saturation < 15.0:
+        conf = float(np.clip((15.0 - saturation) / 15.0, 0.0, 1.0))
+        if conf > 0.2:
+            issues.append({
+                "type": "low_saturation",
+                "severity": _severity_label(conf),
+                "confidence": round(conf, 3),
+            })
+
     quality_score = _compute_quality_score(quality_label, issues)
 
     return {

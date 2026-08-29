@@ -105,6 +105,7 @@ async def analyze(
         "quality_score": result["quality_score"],
         "quality_label": result["quality_label"],
         "issues": result["issues"],
+        "raw_features": result["raw_features"],
         "model_probabilities": result.get("model_probabilities", {}),
     }
 
