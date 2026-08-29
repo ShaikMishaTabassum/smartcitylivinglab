@@ -28,6 +28,7 @@ frontend/build/
 # Test artifacts
 test_image.jpg
 texture_test.jpg
+verify_api.py
 
 # OS
 .DS_Store
