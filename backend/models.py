@@ -1,10 +1,14 @@
 """
 SQLAlchemy models for SQLite persistence.
+DATABASE_URL env var controls DB location:
+  - Local dev default: sqlite:///./analyses.db  (in backend/ dir)
+  - Docker: sqlite:////app/data/analyses.db     (persisted named volume)
 """
 
+import os
 import json
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, create_engine
+from sqlalchemy import Column, Integer, String, Text, DateTime, create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 Base = declarative_base()
@@ -18,8 +22,8 @@ class Analysis(Base):
     timestamp = Column(DateTime, default=datetime.utcnow, nullable=False)
     quality_score = Column(Integer, nullable=False)
     quality_label = Column(String(20), nullable=False)
-    issues_json = Column(Text, nullable=False, default="[]")     # JSON list
-    features_json = Column(Text, nullable=False, default="{}")   # JSON dict
+    issues_json = Column(Text, nullable=False, default="[]")
+    features_json = Column(Text, nullable=False, default="{}")
 
     @property
     def issues(self):
@@ -41,7 +45,17 @@ class Analysis(Base):
         }
 
 
-DATABASE_URL = "sqlite:///./analyses.db"
+# Read from env so Docker volume path overrides local default
+DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./analyses.db")
+
+# Ensure parent directory exists (needed for /app/data/ in Docker)
+if DATABASE_URL.startswith("sqlite:///"):
+    _db_path = DATABASE_URL.replace("sqlite:///", "").lstrip("/")
+    if DATABASE_URL.startswith("sqlite:////"):
+        _db_path = "/" + DATABASE_URL[len("sqlite:////"):]
+    _db_dir = os.path.dirname(_db_path)
+    if _db_dir:
+        os.makedirs(_db_dir, exist_ok=True)
 
 engine = create_engine(
     DATABASE_URL,

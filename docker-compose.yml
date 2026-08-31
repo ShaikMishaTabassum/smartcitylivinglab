@@ -9,10 +9,12 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # Persist SQLite DB across restarts
-      - backend_data:/app
+      # Persist only the SQLite DB file, not the whole /app dir
+      # (mounting /app would shadow the built-in model.pkl and source files)
+      - backend_data:/app/data
     environment:
       - PYTHONUNBUFFERED=1
+      - DATABASE_URL=sqlite:////app/data/analyses.db
     restart: unless-stopped
 
   frontend:

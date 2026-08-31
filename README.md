@@ -349,15 +349,17 @@ smartcitylivinglab/
 
 | Variable | Service | Default | Description |
 |---|---|---|---|
-| `VITE_BACKEND_URL` | Frontend | `http://localhost:8000` | Backend API base URL (baked into build) |
-| `PYTHONUNBUFFERED` | Backend | `1` | Ensures logs appear in Docker immediately |
+| `VITE_BACKEND_URL` | Frontend (build arg) | `http://localhost:8000` | Backend API base URL baked into Vite production build |
+| `DATABASE_URL` | Backend | `sqlite:///./analyses.db` | SQLAlchemy DB URL; Docker sets this to `sqlite:////app/data/analyses.db` so the DB lives in the persisted volume |
+| `PYTHONUNBUFFERED` | Backend | `1` | Flush Python stdout/stderr immediately so logs appear in `docker logs` |
 
 ---
 
 ## Deployment Notes
 
 - **docker-compose.yml** wires backend (port 8000) and frontend (port 3000/80)
-- **Backend image**: builds and trains the model at Docker build time (`RUN python train_model.py` in Dockerfile) — model is baked into the image, no runtime training needed
+- **Backend image**: builds and trains the model at Docker build time (`RUN python train_model.py`) — model is baked into the image, no runtime training needed
 - **Frontend image**: Vite production build served via nginx — no Node.js at runtime
-- **SQLite DB** is persisted via a Docker named volume (`backend_data`) across container restarts
+- **SQLite DB** is stored at `/app/data/analyses.db` inside the container, persisted via Docker named volume `backend_data` mounted at `/app/data`. The full `/app` directory is **not** volume-mounted so the built-in source files and `model.pkl` remain intact.
+- **Frontend→backend networking**: The browser calls `http://localhost:8000` directly (host port). This works because Docker publishes the backend on host port 8000. No inter-container DNS needed for the API calls.
 - No cloud deployment — local Docker Compose is the intended runtime
